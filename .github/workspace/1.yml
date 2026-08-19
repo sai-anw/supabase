@@ -1,0 +1,26 @@
+name: Supabase Backup
+
+on:
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Backup database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          DATE=$(date +"%d-%m-%Y-%H-%M")
+
+          mkdir -p "backup/$DATE"
+
+          supabase db dump \
+            --db-url "$SUPABASE_DB_URL" \
+            -f "backup/$DATE/database.sql"
