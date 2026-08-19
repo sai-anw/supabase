@@ -24,3 +24,10 @@ jobs:
           supabase db dump \
             --db-url "$SUPABASE_DB_URL" \
             -f "backup/$DATE/database.sql"
+
+      - name: Upload backup to GitHub
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-backup-${{ github.run_id }}
+          path: backup/
+          retention-days: 30
