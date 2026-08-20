@@ -17,8 +17,7 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
-          DATE=$(date +"%d-%m-%Y-%H-%M")
-
+          DATE=$(TZ="Asia/Kolkata" date +"%d-%m-%Y-%H-%M")
           mkdir -p "backup/$DATE"
 
           supabase db dump \
