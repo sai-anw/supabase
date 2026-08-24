@@ -22,7 +22,7 @@ jobs:
         run: |
           echo "Finding workflow runs older than 34 days..."
 
-          CUTOFF=$(date -d "34 days ago" +%s)
+          CUTOFF=$(date -d "33 days ago" +%s)
 
           gh api \
             --paginate \
