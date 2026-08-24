@@ -1,0 +1,49 @@
+name: Cleanup Old GitHub Actions Runs
+
+on:
+  schedule:
+    # Every Sunday at 2:00 AM UTC
+    - cron: "0 2 * * 0"
+
+  # Allows you to run the cleanup manually
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Delete workflow runs older than 30 days
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "Finding workflow runs older than 34 days..."
+
+          CUTOFF=$(date -d "34 days ago" +%s)
+
+          gh api \
+            --paginate \
+            "/repos/${{ github.repository }}/actions/runs?per_page=100" \
+            --jq '.workflow_runs[] | [.id, .created_at, .status] | @tsv' |
+          while IFS=$'\t' read -r RUN_ID CREATED_AT STATUS; do
+
+            CREATED_TS=$(date -d "$CREATED_AT" +%s)
+
+            if [ "$CREATED_TS" -lt "$CUTOFF" ] && [ "$STATUS" != "in_progress" ]; then
+              echo "Deleting workflow run: $RUN_ID"
+              echo "Created: $CREATED_AT"
+              echo "Status: $STATUS"
+
+              gh api \
+                --method DELETE \
+                "/repos/${{ github.repository }}/actions/runs/$RUN_ID"
+
+              echo "Deleted: $RUN_ID"
+            fi
+
+          done
+
+          echo "Cleanup completed."
