@@ -1,11 +1,10 @@
 name: Cleanup Old GitHub Actions Runs
 
 on:
-  #schedule:
+  schedule:
     # Every Sunday at 2:00 AM UTC
-   # - cron: "0 2 * * 0"
+    - cron: "0 2 * * 0"
 
-  # Allows you to run the cleanup manually
   workflow_dispatch:
 
 permissions:
@@ -16,34 +15,59 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Delete workflow runs older than 30 days
+      - name: Cleanup workflow runs older than 35 days
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          echo "Finding workflow runs older than 35 days..."
+          echo "========================================"
+          echo "GitHub Actions Cleanup"
+          echo "Repository: ${{ github.repository }}"
+          echo "========================================"
 
           CUTOFF=$(date -d "35 days ago" +%s)
+
+          echo "Deleting runs created before:"
+          date -d "35 days ago"
+          echo ""
 
           gh api \
             --paginate \
             "/repos/${{ github.repository }}/actions/runs?per_page=100" \
-            --jq '.workflow_runs[] | [.id, .created_at, .status] | @tsv' |
-          while IFS=$'\t' read -r RUN_ID CREATED_AT STATUS; do
+            --jq '.workflow_runs[] | [.id, .created_at, .status, .conclusion] | @tsv' |
+          while IFS=$'\t' read -r RUN_ID CREATED_AT STATUS CONCLUSION; do
 
             CREATED_TS=$(date -d "$CREATED_AT" +%s)
 
-            if [ "$CREATED_TS" -lt "$CUTOFF" ] && [ "$STATUS" != "in_progress" ]; then
-              echo "Deleting workflow run: $RUN_ID"
+            if [ "$CREATED_TS" -lt "$CUTOFF" ]; then
+
+              echo "----------------------------------------"
+              echo "Run ID: $RUN_ID"
               echo "Created: $CREATED_AT"
               echo "Status: $STATUS"
+              echo "Conclusion: $CONCLUSION"
 
-              gh api \
+              if [ "$STATUS" = "in_progress" ] || [ "$STATUS" = "queued" ]; then
+                echo "Skipping active run..."
+                continue
+              fi
+
+              echo "Deleting run..."
+
+              RESPONSE=$(gh api \
                 --method DELETE \
-                "/repos/${{ github.repository }}/actions/runs/$RUN_ID"
+                "/repos/${{ github.repository }}/actions/runs/$RUN_ID" \
+                --silent 2>&1) || {
+                  echo "FAILED to delete run $RUN_ID"
+                  echo "$RESPONSE"
+                  continue
+                }
 
-              echo "Deleted: $RUN_ID"
+              echo "Successfully deleted run $RUN_ID"
             fi
 
           done
 
-          echo "Cleanup completed."
+          echo ""
+          echo "========================================"
+          echo "Cleanup completed"
+          echo "========================================"
