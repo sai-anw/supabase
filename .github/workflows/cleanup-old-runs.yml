@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Cleanup workflow runs older than 35 days
+      - name: Cleanup workflow runs older than 5 days
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -24,10 +24,10 @@ jobs:
           echo "Repository: ${{ github.repository }}"
           echo "========================================"
 
-          CUTOFF=$(date -d "35 days ago" +%s)
+          CUTOFF=$(date -d "5 days ago" +%s)
 
           echo "Deleting runs created before:"
-          date -d "35 days ago"
+          date -d "5 days ago"
           echo ""
 
           gh api \
