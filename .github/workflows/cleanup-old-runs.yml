@@ -1,9 +1,9 @@
 name: Cleanup Old GitHub Actions Runs
 
 on:
-  schedule:
+  #schedule:
     # Every Sunday at 2:00 AM UTC
-    - cron: "0 2 * * 0"
+   # - cron: "0 2 * * 0"
 
   # Allows you to run the cleanup manually
   workflow_dispatch:
@@ -20,9 +20,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          echo "Finding workflow runs older than 34 days..."
+          echo "Finding workflow runs older than 35 days..."
 
-          CUTOFF=$(date -d "33 days ago" +%s)
+          CUTOFF=$(date -d "35 days ago" +%s)
 
           gh api \
             --paginate \
